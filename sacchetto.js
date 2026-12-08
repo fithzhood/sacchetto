@@ -30,7 +30,7 @@ const CONFIG = {
   boss: i => i % 3 === 2,          // piani 3, 6, 9... 30
 };
 const FORMA = ['####', '####', '####', '####'];
-const CHIAVE_SALVATAGGIO = 'sacchetto-partita-v4';
+const CHIAVE_SALVATAGGIO = 'sacchetto-partita-v4-clear';
 
 const PP = CONFIG.pietraPremio;
 const TESTO_PIETRA = `Blocca la sua casella per ${CONFIG.vitaPietra} mosse, poi diventa un 8 e ti dà ${PP.punti} punti, ${PP.monete} moneta e ${PP.energia} di energia. Il premio cresce a ogni pietra sbloccata nello stesso piano: la seconda dà il doppio, la terza il triplo.`;
@@ -159,7 +159,7 @@ const ICONE = {
 function glifo(k, tipo) {
   return `<span class="glifo ${tipo}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONE[k] || ''}</svg></span>`;
 }
-// Le mosse prima del prossimo colpo di un boss a tempo (Gelo, Ruggine, Vortice), o null.
+// Le mosse prima del prossimo colpo di un boss a scadenza (Gelo, Ruggine, Vortice), o null.
 function contoBoss(P) {
   const b = P && P.boss && BOSS[P.boss];
   if (!b || !b.ogni) return null;
@@ -169,7 +169,7 @@ function contoBoss(P) {
 // Un codice di tessera del sacchetto: base (2, 4, 8, j = jolly, p = pietra) + al massimo un sigillo.
 const BASI = [...SCALA, 'j', 'p'];
 const SIGILLI = { r: 'rosso', o: 'oro', b: 'blu' };
-const ORDINE_CODICI = BASI.flatMap(b => ['', 'r', 'o', 'b'].map(s => b + s));
+const ORDINE_CODICI = BASI.flatMap(b => ['', ...Object.keys(SIGILLI)].map(s => b + s));
 
 // ---------------------------------------------------------------- plancia
 const H = FORMA.length, W = FORMA[0].length, N = W * H;
@@ -220,7 +220,7 @@ function aCasoPesato(pool) {
 
 function unisci(a, b) {             // unione dei sigilli, in ordine fisso
   const s = (a || '') + (b || '');
-  return 'rob'.split('').filter(c => s.includes(c)).join('');
+  return Object.keys(SIGILLI).filter(c => s.includes(c)).join('');
 }
 
 function nuovaTessera(codice) {
@@ -394,10 +394,12 @@ function aggiornaRaccolte() {
   return { prese, scadute };
 }
 
+function vitaRaccolte() { return CONFIG.raccolte.vita + (ha('pazienza') ? 2 : 0); }
+
 function forseCompare() {
   const P = S.piano, R = CONFIG.raccolte;
   if (P.boss === 'carestia') return;
-  const molt = ha('fortuna') ? 1.5 : 1, vita = R.vita + (ha('pazienza') ? 2 : 0);
+  const molt = ha('fortuna') ? 1.5 : 1, vita = vitaRaccolte();
   for (const tipo of ['moneta', 'globo']) {
     if (P.raccolte.length >= R.max) return;
     if (Math.random() >= R[tipo].prob * molt) continue;
@@ -472,8 +474,9 @@ function generaOfferta(i) {
   const piano = { quota: CONFIG.quota(i), boss: null };
   if (CONFIG.boss(i)) {
     // tutti i boss prima di rivederne uno
-    if (S.bossUsati.length >= Object.keys(BOSS).length) S.bossUsati = [];
-    const liberi = Object.keys(BOSS).filter(b => !S.bossUsati.includes(b));
+    const tutti = Object.keys(BOSS);
+    let liberi = tutti.filter(b => !S.bossUsati.includes(b));
+    if (!liberi.length) { S.bossUsati = []; liberi = tutti; }
     piano.boss = aCaso(liberi);
     S.bossUsati.push(piano.boss);
   }
@@ -482,7 +485,8 @@ function generaOfferta(i) {
   if (i > 0) {
     while (carte.size < 3) {
       const cosa = aCasoPesato(POOL_CARTE);
-      carte.add('add:' + (cosa === 'sig' ? alza(aCaso(BASI_SIGILLATE), su) + aCaso(['r', 'o', 'b']) : alza(cosa, su)));
+      const sigilli = ['r', 'o', 'b'];
+      carte.add('add:' + (cosa === 'sig' ? alza(aCaso(BASI_SIGILLATE), su) + aCaso(sigilli) : alza(cosa, su)));
     }
   }
   return { piano, carte: [...carte], salto: su };
