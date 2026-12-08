@@ -20,6 +20,10 @@ Deve sentire il sacchetto come una cosa sua: ogni piano lo mette alla prova.
 - **Pietra** (v3): dopo 8 mosse diventa un 8 e dà 8 punti, 1 moneta, 10 di energia (`CONFIG.pietraPremio`).
   **v10**: il premio cresce dentro il piano, la n-esima pietra sbloccata dà n volte tanto (8, 16, 24… punti);
   il conto riparte a ogni piano. Il premio sale dalla casella come numero dorato.
+- **Tessere gratis che salgono** (v13): se nel sacchetto i valori più bassi sono finiti, le tessere gratis
+  (anche sigillate) salgono di tanti livelli quanti sono i valori spariti: senza 2, il 2 diventa 4, il 4 diventa 8,
+  l'8 diventa 16; senza 2 né 4, due livelli; fino a 128. Jolly e pietra non cambiano. Codici delle basi alte:
+  x = 16, y = 32, z = 64, w = 128 (un carattere, come le altre). Una riga dorata nella tappa lo dice.
 - **Avvio del piano** (v11): delle due tessere iniziali almeno una non è una pietra, se il sacchetto ne ha.
   Plancia senza mosse = Game Over subito, anche all'avvio, anche con Martello o Indietro pronti (v12, scelta di Luca).
 - **Monete e globi** (v2): ogni tanto compaiono su una casella vuota e restano 3 mosse; si

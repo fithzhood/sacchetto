@@ -45,16 +45,25 @@ const RIMESCOLO = ' Il sigillo si perde al rimescolo e torna al piano dopo.';
 // Carte gratis del bivio: ognuna aggiunge una tessera al sacchetto. Chiave 'add:' + codice.
 const POOL_CARTE = [['2', 1], ['4', 4], ['8', 1.5], ['j', 1], ['p', 1.2], ['sig', 1.5]];   // [cosa, peso]
 const BASI_SIGILLATE = ['2', '2', '4', '4', '8'];
+// Basi numeriche, dal basso: un carattere ciascuna (16 = x, 32 = y, 64 = z, 128 = w).
+const SCALA = ['2', '4', '8', 'x', 'y', 'z', 'w'];
+const VALORE = { '2': 2, '4': 4, '8': 8, x: 16, y: 32, z: 64, w: 128 };
+const alza = (b, n) => SCALA.includes(b) ? SCALA[Math.min(SCALA.length - 1, SCALA.indexOf(b) + n)] : b;
+// Di quanti livelli salgono le tessere gratis: tanti quanti i valori bassi spariti dal sacchetto.
+function salto(comp) {
+  const livelli = comp.map(c => SCALA.indexOf(c[0])).filter(l => l >= 0);
+  return livelli.length ? Math.min(...livelli) : 0;
+}
 function descrivi(codice) {
   const b = codice[0], sig = codice[1];
-  if (sig) return { nome: `Tessera ${b} ${NOME_SIGILLO[sig]}`, testo: EFFETTO_SIGILLO[sig] + RIMESCOLO };
+  if (sig) return { nome: `Tessera ${VALORE[b] || b} ${NOME_SIGILLO[sig]}`, testo: EFFETTO_SIGILLO[sig] + RIMESCOLO };
   if (b === 'j') return { nome: 'Jolly 8|16', testo: 'Si fonde con un 8 o con un 16. Esce una volta per piano.' };
   if (b === 'p') return { nome: 'Pietra', testo: TESTO_PIETRA };
-  return { nome: `Tessera ${b}`, testo: `Aggiunge un ${b} al sacchetto.` };
+  return { nome: `Tessera ${VALORE[b]}`, testo: `Aggiunge un ${VALORE[b]} al sacchetto.` };
 }
 function nomeBreve(codice) {
   if (codice[1]) return 'Sigillo ' + SIGILLI[codice[1]].replace('oro', "d'oro");
-  return { j: 'Jolly', p: 'Pietra' }[codice[0]] || `Tessera ${codice[0]}`;
+  return { j: 'Jolly', p: 'Pietra' }[codice[0]] || `Tessera ${VALORE[codice[0]]}`;
 }
 function carta(k) {
   const codice = k.slice(4);
@@ -158,7 +167,7 @@ function contoBoss(P) {
 }
 
 // Un codice di tessera del sacchetto: base (2, 4, 8, j = jolly, p = pietra) + al massimo un sigillo.
-const BASI = ['2', '4', '8', 'j', 'p'];
+const BASI = [...SCALA, 'j', 'p'];
 const SIGILLI = { r: 'rosso', o: 'oro', b: 'blu' };
 const ORDINE_CODICI = BASI.flatMap(b => ['', 'r', 'o', 'b'].map(s => b + s));
 
@@ -218,7 +227,7 @@ function nuovaTessera(codice) {
   const id = S.prossimoId++, base = codice[0], s = codice.slice(1);
   if (base === 'p') return { id, k: 'p', t: vitaPietra(), s };
   if (base === 'j') return { id, k: 'j', s };
-  return { id, k: 'n', v: +base, s };
+  return { id, k: 'n', v: VALORE[base], s };
 }
 
 // Risultato di una fusione: valore, punti, sigilli che restano, monete ed energia guadagnate.
@@ -468,14 +477,15 @@ function generaOfferta(i) {
     piano.boss = aCaso(liberi);
     S.bossUsati.push(piano.boss);
   }
-  const carte = new Set();
+  // se nel sacchetto i valori piu' bassi sono finiti, le tessere gratis salgono di altrettanti livelli
+  const carte = new Set(), su = i > 0 ? salto(S.comp) : 0;
   if (i > 0) {
     while (carte.size < 3) {
       const cosa = aCasoPesato(POOL_CARTE);
-      carte.add('add:' + (cosa === 'sig' ? aCaso(BASI_SIGILLATE) + aCaso(['r', 'o', 'b']) : cosa));
+      carte.add('add:' + (cosa === 'sig' ? alza(aCaso(BASI_SIGILLATE), su) + aCaso(['r', 'o', 'b']) : alza(cosa, su)));
     }
   }
-  return { piano, carte: [...carte] };
+  return { piano, carte: [...carte], salto: su };
 }
 
 // Mercato: una mossa speciale, due amuleti, un sigillo, il Togli.
@@ -732,12 +742,11 @@ function aspetto(codice) {
   const sig = codice.slice(1);
   if (codice[0] === 'p') return { cls: 'pietra', txt: '', sig };
   if (codice[0] === 'j') return { cls: 'jolly', txt: '8|16', sig };
-  if (codice[0] === '4') return { cls: 'v4', txt: '4', sig };
-  if (codice[0] === '8') return { cls: 'v8', txt: '8', sig };
-  return { cls: 'v2', txt: '2', sig };
+  const v = VALORE[codice[0]] || 2;
+  return { cls: 'v' + v + (v >= 100 ? ' c3' : ''), txt: String(v), sig };
 }
 function nomeCodice(codice) {
-  const base = { '2': 'un 2', '4': 'un 4', '8': 'un 8', j: 'il jolly', p: 'una pietra' }[codice[0]];
+  const base = { j: 'il jolly', p: 'una pietra' }[codice[0]] || `un ${VALORE[codice[0]]}`;
   const sig = { r: ' col sigillo rosso', o: " col sigillo d'oro", b: ' col sigillo blu' }[codice[1]] || '';
   return base + sig;
 }
@@ -800,6 +809,13 @@ function disegnaPremio(b1, b2) {
     return `<button class="premio${sc.carta === k ? ' scelto' : ''}" data-carta="${k}">
       ${mini(c.codice, ' grande')}<b>${nomeBreve(c.codice)}</b></button>`;
   }).join('');
+  const su = S.offerta.salto || 0, avviso = $('premio-salto');
+  avviso.hidden = !su;
+  if (su) {
+    const finiti = SCALA.slice(0, su).map(b => VALORE[b]).join(' né ');
+    const quanti = ['', 'un livello', 'due livelli', 'tre livelli', 'quattro livelli', 'cinque livelli', 'sei livelli'][su];
+    avviso.innerHTML = `<span class="salto-freccia" aria-hidden="true"></span>Nel sacchetto non hai più ${finiti}: le tessere gratis salgono di ${quanti}.`;
+  }
   const det = $('premio-dettaglio');
   if (sc.carta) {
     const c = carta(sc.carta);
