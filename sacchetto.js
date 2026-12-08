@@ -10,7 +10,7 @@ const CONFIG = {
   piani: 30,
   mosse: 50,
   vitaPietra: 8,
-  pietraPremio: { punti: 8, monete: 1, energia: 10 },   // quando la pietra diventa un 8
+  pietraPremio: { punti: 8, monete: 1, energia: 10 },   // la prima pietra sbloccata nel piano; la n-esima vale n volte tanto
   animazione: 110,
   sogliaSwipe: 24,
   sacchettoIniziale: ['8', '4', '4', '4', '4', '2', '2', '2', '2', '2', '2', '2', '2', '2', '2'],
@@ -33,7 +33,7 @@ const FORMA = ['####', '####', '####', '####'];
 const CHIAVE_SALVATAGGIO = 'sacchetto-partita-v4';
 
 const PP = CONFIG.pietraPremio;
-const TESTO_PIETRA = `Blocca la sua casella per ${CONFIG.vitaPietra} mosse, poi diventa un 8 e ti dà ${PP.punti} punti, ${PP.monete} moneta e ${PP.energia} di energia.`;
+const TESTO_PIETRA = `Blocca la sua casella per ${CONFIG.vitaPietra} mosse, poi diventa un 8 e ti dà ${PP.punti} punti, ${PP.monete} moneta e ${PP.energia} di energia. Il premio cresce a ogni pietra sbloccata nello stesso piano: la seconda dà il doppio, la terza il triplo.`;
 const EFFETTO_SIGILLO = {
   r: 'Le sue fusioni valgono il doppio dei punti.',
   o: 'Ogni sua fusione ti dà 1 moneta.',
@@ -103,7 +103,59 @@ const BOSS = {
   silenzio: { nome: 'Silenzio', testo: 'Le mosse speciali non funzionano.' },
   valanga: { nome: 'Valanga', testo: 'A ogni mossa nascono due tessere.' },
   specchio: { nome: 'Specchio', testo: 'Destra e sinistra sono invertite.' },
+  nebbia: { nome: 'Nebbia', testo: 'Non vedi quali tessere restano nel sacchetto.' },
+  ruggine: { nome: 'Ruggine', testo: 'Ogni 10 mosse la tessera più alta si dimezza.', ogni: 10 },
+  gabbia: { nome: 'Gabbia', testo: 'Due angoli opposti sono muri.' },
+  vortice: { nome: 'Vortice', testo: 'Ogni 10 mosse la plancia ruota di un quarto di giro.', ogni: 10 },
+  pedaggio: { nome: 'Pedaggio', testo: 'Ogni mossa senza fusioni costa 1 moneta.' },
 };
+BOSS.gelo.ogni = 5;
+
+// Icone: tratti su una griglia 24x24, colore dal contenitore.
+const ICONE = {
+  // mosse speciali
+  respiro: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h14a3 3 0 1 1-3 3M3 16h6"/>',
+  calamita: '<path d="M5 4v8a7 7 0 0 0 14 0V4h-5v8a2 2 0 0 1-4 0V4z"/><path d="M5 8h5M14 8h5"/>',
+  martello: '<path d="M13 3l8 8-3 3-8-8z"/><path d="M12 10l-8 8 2 2 8-8"/>',
+  scambio: '<path d="M7 3L3 7l4 4M3 7h14M17 13l4 4-4 4M21 17H7"/>',
+  indietro: '<path d="M9 4L4 9l5 5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  potenzia: '<path d="M6 12l6-6 6 6M6 19l6-6 6 6"/>',
+  // amuleti
+  ingordo: '<path d="M12 5v14M5 12h14"/>',
+  catena: '<path d="M10 14a4 4 0 0 1 0-5.7l2.8-2.8a4 4 0 0 1 5.7 5.7l-1.4 1.4"/><path d="M14 10a4 4 0 0 1 0 5.7l-2.8 2.8a4 4 0 0 1-5.7-5.7l1.4-1.4"/>',
+  angolo: '<path d="M4 13V4h9"/><rect x="7" y="7" width="4" height="4" rx="1"/>',
+  scorta: '<path d="M7 3h10v3l-5 6 5 6v3H7v-3l5-6-5-6z"/>',
+  salvadanaio: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v5c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  fortuna: '<circle cx="9" cy="9" r="3.2"/><circle cx="15" cy="9" r="3.2"/><circle cx="9" cy="15" r="3.2"/><circle cx="15" cy="15" r="3.2"/><path d="M16 16l5 5"/>',
+  pazienza: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  scalpellino: '<path d="M4 10c4-5 12-5 16 0"/><path d="M12 7v14"/>',
+  risparmio: '<path d="M12 3L5 13h5l-1 8 7-10h-5z"/><path d="M17 4h4"/>',
+  sconto: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.5"/>',
+  dinamo: '<circle cx="12" cy="12" r="9"/><path d="M13 6l-5 7h4l-1 5 5-7h-4z"/>',
+  // boss
+  ingombro: '<rect x="5" y="5" width="14" height="14" rx="3"/>',
+  fulmine: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+  carestia: '<circle cx="12" cy="12" r="8"/><path d="M6 18L18 6"/>',
+  labirinto: '<path d="M4 4h16v16H4zM4 10h8v6M16 4v8"/>',
+  gelo: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
+  silenzio: '<path d="M13 3L6 13h5l-1 8 7-10h-5z"/><path d="M3 3l18 18"/>',
+  valanga: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 4v6M7.5 14v6"/>',
+  specchio: '<path d="M12 3v18M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+  nebbia: '<path d="M3 8c3-2 6 2 9 0s6-2 9 0M3 13c3-2 6 2 9 0s6-2 9 0M3 18c3-2 6 2 9 0s6-2 9 0"/>',
+  ruggine: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 20L20 4"/>',
+  gabbia: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h6V3M21 15h-6v6"/>',
+  vortice: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 3v5h-5"/>',
+  pedaggio: '<circle cx="12" cy="12" r="8"/><path d="M8 12h8"/>',
+};
+function glifo(k, tipo) {
+  return `<span class="glifo ${tipo}" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONE[k] || ''}</svg></span>`;
+}
+// Le mosse prima del prossimo colpo di un boss a tempo (Gelo, Ruggine, Vortice), o null.
+function contoBoss(P) {
+  const b = P && P.boss && BOSS[P.boss];
+  if (!b || !b.ogni) return null;
+  return b.ogni - (P.mosse % b.ogni);
+}
 
 // Un codice di tessera del sacchetto: base (2, 4, 8, j = jolly, p = pietra) + al massimo un sigillo.
 const BASI = ['2', '4', '8', 'j', 'p'];
@@ -273,7 +325,7 @@ function nasci() {
 
 // Le pietre invecchiano; quella che si sblocca diventa un 8 (col suo sigillo) e paga il premio.
 function invecchiaPietre(fusi) {
-  const P = S.piano, premio = { punti: 0, monete: 0, energia: 0 };
+  const P = S.piano, premio = { punti: 0, monete: 0, energia: 0, dove: [] };
   for (let i = 0; i < N; i++) {
     const t = P.celle[i];
     if (t && t.k === 'p') {
@@ -282,7 +334,9 @@ function invecchiaPietre(fusi) {
         const otto = { id: S.prossimoId++, k: 'n', v: 8, s: t.s || '' };
         P.celle[i] = otto;
         fusi.add(otto.id);
-        premio.punti += PP.punti; premio.monete += PP.monete; premio.energia += PP.energia;
+        const n = P.pietre = (P.pietre || 0) + 1;      // il premio cresce dentro il piano
+        premio.punti += PP.punti * n; premio.monete += PP.monete * n; premio.energia += PP.energia * n;
+        premio.dove.push({ i, n });
       }
     }
   }
@@ -290,6 +344,15 @@ function invecchiaPietre(fusi) {
   S.monete += premio.monete;
   S.energia = Math.min(CONFIG.energiaMax, S.energia + premio.energia);
   return premio;
+}
+
+// Il Vortice: ogni casella (x, y) va in (W-1-y, x). Ruotano anche monete e globi.
+function ruotaPlancia() {
+  const P = S.piano, gira = i => (i % W) * W + (W - 1 - Math.floor(i / W));
+  const celle = new Array(N).fill(null);
+  P.celle.forEach((t, i) => { if (t) celle[gira(i)] = t; });
+  P.celle = celle;
+  for (const o of P.raccolte) o.i = gira(o.i);
 }
 
 // ---------------------------------------------------------------- monete e globi
@@ -461,7 +524,8 @@ function compra(k, scelta) {
 
 function entraNelPiano() {
   const p = S.offerta.piano;
-  const muri = p.boss === 'labirinto' ? mescola([5, 6, 9, 10]).slice(0, 2) : [];
+  const muri = p.boss === 'labirinto' ? mescola([5, 6, 9, 10]).slice(0, 2)
+    : p.boss === 'gabbia' ? aCaso([[0, N - 1], [W - 1, N - W]]) : [];
   impostaMuri(muri);
   S.piano = {
     quota: p.quota, limite: limiteDi(),
@@ -670,9 +734,6 @@ function nomeCodice(codice) {
   const sig = { r: ' col sigillo rosso', o: " col sigillo d'oro", b: ' col sigillo blu' }[codice[1]] || '';
   return base + sig;
 }
-function iconaAmuleto(k) {
-  return `<span class="mini icona amuleto-ico">${AMULETI[k].nome[0]}</span>`;
-}
 function iconaSigillo(sig) {
   return `<span class="mini icona icona-sigillo"><i class="sigillo ${SIGILLI[sig]}"></i></span>`;
 }
@@ -745,12 +806,14 @@ function disegnaPremio(b1, b2) {
 
 function rigaMerce(o, k) {
   let d, icona, sotto;
+  let extra = '';
   if (o.tipo === 'speciale') {
     d = SPECIALI[o.chiave];
-    icona = `<span class="mini icona speciale-ico">${costoSpeciale(o.chiave)}</span>`;
-    sotto = `${d.testo} Costa ${costoSpeciale(o.chiave)} di energia.`;
+    icona = glifo(o.chiave, 'speciale');
+    sotto = d.testo;
+    extra = `<span class="costo-energia">${costoSpeciale(o.chiave)}</span>`;
   } else if (o.tipo === 'amuleto') {
-    d = AMULETI[o.chiave]; icona = iconaAmuleto(o.chiave); sotto = d.testo;
+    d = AMULETI[o.chiave]; icona = glifo(o.chiave, 'amuleto'); sotto = d.testo;
   } else {
     d = MERCI[o.chiave];
     icona = d.sigillo ? iconaSigillo(d.sigillo) : '<span class="mini icona nessuna">−</span>';
@@ -760,8 +823,10 @@ function rigaMerce(o, k) {
   const povero = !o.comprato && S.monete < prezzoDi(o);
   const prezzo = o.comprato ? '<span class="prezzo fatto">Comprato</span>'
     : `<span class="prezzo${povero ? ' povero' : ''}">${prezzoDi(o)}</span>`;
-  return `<button class="merce${o.comprato ? ' comprata' : ''}${motivo || povero ? ' bloccata' : ''}" data-merce="${k}" ${motivo || povero ? 'aria-disabled="true"' : ''}>
-    ${icona}<span class="merce-testo"><b>${d.nome}</b><span>${motivo && !o.comprato ? motivo : sotto}</span></span>${prezzo}</button>`;
+  const pieno = motivo && !o.comprato;
+  const avviso = !pieno ? '' : o.tipo === 'merce' ? motivo : `${motivo}: scartane uno in fondo`;
+  return `<button class="merce${o.comprato ? ' comprata' : ''}${pieno ? ' piena' : ''}${povero ? ' povera' : ''} ${o.tipo}" data-merce="${k}" ${motivo || povero ? 'aria-disabled="true"' : ''}>
+    ${icona}<span class="merce-testo"><b>${d.nome}${extra}</b><span>${sotto}</span>${avviso ? `<em>${avviso}</em>` : ''}</span>${prezzo}</button>`;
 }
 
 function disegnaMercato(b1, b2) {
@@ -778,9 +843,9 @@ function disegnaMercato(b1, b2) {
     <span class="prezzo${S.monete < costoR ? ' povero' : ''}">${costoR}</span>`;
 
   // cosa hai: si scarta qui per liberare un posto
-  const sp = S.speciali.map((k, j) => `<div class="mia"><span><b>${SPECIALI[k].nome}</b><small>Mossa speciale, ${costoSpeciale(k)} di energia</small></span>
+  const sp = S.speciali.map((k, j) => `<div class="mia">${glifo(k, 'speciale')}<span><b>${SPECIALI[k].nome}<span class="costo-energia">${costoSpeciale(k)}</span></b><small>${SPECIALI[k].testo}</small></span>
       <button class="scarta" data-scarta="${j}" aria-label="Scarta ${SPECIALI[k].nome}">Scarta</button></div>`);
-  const am = S.amuleti.map((k, j) => `<div class="mia"><span><b>${AMULETI[k].nome}</b><small>${AMULETI[k].testo}</small></span>
+  const am = S.amuleti.map((k, j) => `<div class="mia">${glifo(k, 'amuleto')}<span><b>${AMULETI[k].nome}</b><small>${AMULETI[k].testo}</small></span>
       <button class="scarta" data-scarta-amuleto="${j}" aria-label="Scarta ${AMULETI[k].nome}">Scarta</button></div>`);
   $('h-possedute').hidden = !(sp.length + am.length);
   $('h-possedute').textContent = `Cosa hai: mosse ${S.speciali.length} di 3, amuleti ${S.amuleti.length} di ${CONFIG.maxAmuleti}`;
@@ -794,10 +859,10 @@ function disegnaPiano(b1, b2) {
   $('obiettivo').innerHTML = `<span class="ob-etichetta">Obiettivo</span><b>${off.piano.quota}</b><span>punti in ${limiteDi()} mosse</span>`;
   const bsEl = $('boss-scheda');
   bsEl.hidden = !bs;
-  if (bs) bsEl.innerHTML = `<span class="ob-etichetta">Boss</span><b>${BOSS[bs].nome}</b><span>${BOSS[bs].testo}</span>`;
+  if (bs) bsEl.innerHTML = `${glifo(bs, 'boss grande')}<span class="boss-testo"><span class="ob-etichetta">Boss</span><b>${BOSS[bs].nome}</b><span>${BOSS[bs].testo}</span></span>`;
   gettoni($('bivio-sacchetto'), S.comp);
-  const dot = S.speciali.map(k => `<span class="pillola speciale">${SPECIALI[k].nome} <small>${costoSpeciale(k)}</small></span>`)
-    .concat(S.amuleti.map(k => `<span class="pillola">${AMULETI[k].nome}</span>`));
+  const dot = S.speciali.map(k => `<span class="pillola speciale">${glifo(k, 'speciale')}${SPECIALI[k].nome} <small>${costoSpeciale(k)}</small></span>`)
+    .concat(S.amuleti.map(k => `<span class="pillola">${glifo(k, 'amuleto')}${AMULETI[k].nome}</span>`));
   $('h-dotazione').hidden = !dot.length;
   $('dotazione').innerHTML = dot.join('');
   b2.hidden = !S.mercato.length;
@@ -921,13 +986,18 @@ function sincronizzaRaccolte(prese, scadute) {
     if (!el) {
       el = document.createElement('div');
       el.className = 'raccolta ' + o.tipo + ' compare';
+      el.addEventListener('animationend', () => el.classList.remove('compare'), { once: true });
       el.dataset.pos = o.i;
       el.style.transform = trasla(o.i);
       EO.set(o.id, el);
       const prima = pl.querySelector('.tessera');
       pl.insertBefore(el, prima);
     }
-    el.innerHTML = `<span class="disco"><b>${o.valore}</b></span><span class="vita">${'•'.repeat(o.vita)}</span>`;
+    if (+el.dataset.pos !== o.i) { el.dataset.pos = o.i; el.style.transform = trasla(o.i); }
+    const vmax = CONFIG.raccolte.vita + (ha('pazienza') ? 2 : 0);
+    el.classList.toggle('ultima', o.vita === 1);
+    if (!el.firstChild) el.innerHTML = `<span class="anello"></span><span class="disco"><b>${o.valore}</b></span>`;
+    el.firstChild.style.cssText = `--f:${Math.min(1, o.vita / vmax)};--n:${vmax}`;
   }
   const uscite = new Map([...prese.map(o => [o.id, 'presa']), ...scadute.map(o => [o.id, 'svanisce'])]);
   for (const [id, el] of EO) {
@@ -945,6 +1015,19 @@ function sincronizzaRaccolte(prese, scadute) {
   }
 }
 
+// Un numero che sale dalla casella e svanisce (premio della pietra).
+function fluttua(i, testo) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const el = document.createElement('div');
+  el.className = 'fluttua';
+  el.textContent = testo;
+  el.style.transform = trasla(i);
+  $('plancia').appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+function perdita(el) {
+  el.classList.remove('perdita'); void el.offsetWidth; el.classList.add('perdita');
+}
 function lampo(el) {
   el.classList.remove('lampo'); void el.offsetWidth; el.classList.add('lampo');
 }
@@ -973,9 +1056,13 @@ function aggiornaHud() {
   // boss, amuleti, casella accesa
   const hb = $('hud-boss');
   hb.hidden = !P.boss;
-  if (P.boss) hb.innerHTML = `<b>${BOSS[P.boss].nome}</b> ${BOSS[P.boss].testo}`;
+  if (P.boss) {
+    const c = contoBoss(P);
+    hb.innerHTML = `${glifo(P.boss, 'boss')}<span><b>${BOSS[P.boss].nome}</b> ${BOSS[P.boss].testo}</span>`
+      + (c ? `<span class="conto${c === 1 ? ' ora' : ''}">${c}</span>` : '');
+  }
   $('amuleti').hidden = !S.amuleti.length;
-  $('amuleti').innerHTML = S.amuleti.map(k => `<span class="pillola">${AMULETI[k].nome}</span>`).join('');
+  $('amuleti').innerHTML = S.amuleti.map(k => `<button class="pillola" data-amuleto="${k}">${glifo(k, 'amuleto')}${AMULETI[k].nome}</button>`).join('');
   CASELLE.forEach((c, i) => c.classList.toggle('accesa', !!(P.fulmine && P.fulmine.i === i)));
 
   // slot delle mosse speciali: la fila compare dalla prima mossa comprata
@@ -989,7 +1076,7 @@ function aggiornaHud() {
     const pronta = !spenta && S.energia >= costo && (chiave !== 'indietro' || P.precedente);
     const attiva = mira && mira.chiave === chiave;
     html += `<button class="slot${pronta ? ' pronta' : ''}${attiva ? ' attiva' : ''}${spenta ? ' spenta' : ''}" id="slot-${k}" data-slot="${k}">
-      <b>${d.nome}</b><small>${costo}</small></button>`;
+      ${glifo(chiave, 'speciale')}<span class="slot-testo"><b>${d.nome}</b><small>${costo}</small></span></button>`;
   }
   $('speciali').innerHTML = html;
 
@@ -1004,13 +1091,16 @@ function aggiornaHud() {
     $('sacchetto-etichetta').classList.add('mira');
   } else {
     $('sacchetto-etichetta').classList.remove('mira');
-    $('sacchetto-etichetta').textContent = P.senzaPescata
-      ? 'Respiro: la prossima mossa non pesca'
+    $('sacchetto-etichetta').textContent = P.boss === 'nebbia'
+      ? 'Nebbia: il sacchetto non si vede'
+      : P.senzaPescata ? 'Respiro: la prossima mossa non pesca'
       : P.ciclo.length ? `Nel sacchetto, ${P.ciclo.length} prima del rimescolo`
         : 'Alla prossima mossa il sacchetto si rimescola';
   }
   const ciclo = P.ciclo.length ? P.ciclo : P.compPiano;
-  gettoni($('gioco-sacchetto'), P.compPiano.concat(P.ciclo), ciclo);
+  $('gioco-sacchetto').classList.toggle('nebbia', P.boss === 'nebbia');
+  if (P.boss === 'nebbia') $('gioco-sacchetto').innerHTML = '<span class="nebbia-velo"></span>';
+  else gettoni($('gioco-sacchetto'), P.compPiano.concat(P.ciclo), ciclo);
   for (const [, el] of EL) el.classList.toggle('mirata', !!(mira && mira.scelti.includes(+el.dataset.pos)));
 }
 
@@ -1072,6 +1162,16 @@ function eseguiMossa(dir) {
       if (libere.length) aCaso(libere).g = 3;
     }
   }
+  // boss Ruggine: ogni 10 mosse la tessera piu' alta si dimezza
+  const arrugginite = [];
+  if (P.boss === 'ruggine' && P.mosse % BOSS.ruggine.ogni === 0) {
+    const numeri = P.celle.filter(t => t && t.k === 'n' && t.v > 2);
+    const max = Math.max(0, ...numeri.map(t => t.v));
+    const t = numeri.length ? aCaso(numeri.filter(t => t.v === max)) : null;
+    if (t) { t.v /= 2; arrugginite.push(t.id); }
+  }
+  // boss Pedaggio: una mossa senza fusioni costa una moneta
+  if (P.boss === 'pedaggio' && nf === 0 && S.monete > 0) { S.monete -= 1; perdita($('ris-monete')); }
   // boss Fulmine: la casella accesa distrugge la tessera che ci si trova dopo la mossa
   let accendi = false;
   if (P.fulmine) {
@@ -1086,6 +1186,10 @@ function eseguiMossa(dir) {
   const { prese, scadute } = aggiornaRaccolte();
   const fusi = new Set(r.fusioni);
   const premio = invecchiaPietre(fusi);
+  for (const id of arrugginite) fusi.add(id);
+  // boss Vortice: ogni 10 mosse la plancia ruota in senso orario
+  const ruotata = P.boss === 'vortice' && P.mosse % BOSS.vortice.ogni === 0;
+  if (ruotata) ruotaPlancia();
   const nati = new Set();
   if (P.senzaPescata) P.senzaPescata = false;
   else for (let q = 0; q < (P.boss === 'valanga' ? 2 : 1); q++) { const id = nasci(); if (id) nati.add(id); }
@@ -1096,8 +1200,17 @@ function eseguiMossa(dir) {
   if (r.monete || premio.monete) lampo($('ris-monete'));
   if (r.energia || premio.energia) lampo($('ris-energia'));
   inAttesa = () => {
+    // col Vortice le tessere saltano al posto nuovo e poi e' la plancia a girare (da -90 gradi a 0)
+    const pl = $('plancia');
+    if (ruotata) pl.classList.add('istante');
     sincronizza({ fusi, nati });
     sincronizzaRaccolte(prese, scadute);
+    for (const d of premio.dove) fluttua(d.i, `+${PP.punti * d.n}`);
+    if (ruotata) {
+      void pl.offsetWidth;
+      pl.classList.remove('istante', 'gira');
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { void pl.offsetWidth; pl.classList.add('gira'); }
+    }
     aggiornaHud();
     controllaFine();
   };
@@ -1134,6 +1247,12 @@ function avvia() {
     else if (S.tappa === 'piano') vaiAllaTappa('mercato');
   });
   $('b-rinnova').addEventListener('click', rinnova);
+  $('amuleti').addEventListener('click', e => {
+    const b = e.target.closest('[data-amuleto]'); if (!b) return;
+    const d = AMULETI[b.dataset.amuleto], et = $('sacchetto-etichetta');
+    et.textContent = `${d.nome}: ${d.testo}`;
+    clearTimeout(et._t); et._t = setTimeout(() => S.fase === 'gioco' && aggiornaHud(), 3000);
+  });
   $('possedute').addEventListener('click', e => {
     const a = e.target.closest('[data-scarta-amuleto]'), sp = e.target.closest('[data-scarta]');
     if (a) S.amuleti.splice(+a.dataset.scartaAmuleto, 1);
