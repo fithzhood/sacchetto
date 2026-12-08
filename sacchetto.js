@@ -315,6 +315,18 @@ function caselleLibere() {
   return v;
 }
 
+// Le due tessere di partenza: almeno una non e' una pietra, se il sacchetto ne ha.
+function nasciIniziali() {
+  const P = S.piano;
+  if (!P.ciclo.length) P.ciclo = mescola(P.compPiano.slice());
+  const n = P.ciclo.length - 1;                       // si pesca dalla coda
+  if (n >= 1 && P.ciclo[n][0] === 'p' && P.ciclo[n - 1][0] === 'p') {
+    const k = P.ciclo.findIndex(c => c[0] !== 'p');
+    if (k >= 0) [P.ciclo[k], P.ciclo[n]] = [P.ciclo[n], P.ciclo[k]];
+  }
+  nasci(); nasci();
+}
+
 function nasci() {
   const libere = caselleLibere();
   if (!libere.length) return null;
@@ -543,7 +555,7 @@ function entraNelPiano() {
   if (p.boss === 'ingombro') {
     S.piano.celle[aCaso(caselleLibere())] = { id: S.prossimoId++, k: 'b', s: '' };
   }
-  nasci(); nasci();
+  nasciIniziali();
   S.fase = 'gioco';
   S.esito = null;
   salva();
@@ -584,7 +596,7 @@ function chiudiPiano(vinto, causa) {
     }
   } else {
     titolo = 'Game Over';
-    const pre = causa === 'bloccata' ? 'La plancia è piena. ' : '';
+    const pre = causa === 'bloccata' ? 'Nessuna mossa possibile. ' : '';
     testo = `${pre}Piano ${n}: ${P.punti} punti su ${P.quota}.`;
     S.esito = { titolo, testo, bottone: 'Nuova partita', azione: 'nuova' };
   }
@@ -708,6 +720,7 @@ function mostra(quale) {
     sincronizza();
     sincronizzaRaccolte([], []);
     aggiornaHud();
+    setTimeout(controllaFine, 500);     // un piano che parte bloccato finisce subito
   }
 }
 
