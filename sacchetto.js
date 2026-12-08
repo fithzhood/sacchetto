@@ -52,6 +52,10 @@ function descrivi(codice) {
   if (b === 'p') return { nome: 'Pietra', testo: TESTO_PIETRA };
   return { nome: `Tessera ${b}`, testo: `Aggiunge un ${b} al sacchetto.` };
 }
+function nomeBreve(codice) {
+  if (codice[1]) return 'Sigillo ' + SIGILLI[codice[1]].replace('oro', "d'oro");
+  return { j: 'Jolly', p: 'Pietra' }[codice[0]] || `Tessera ${codice[0]}`;
+}
 function carta(k) {
   const codice = k.slice(4);
   return Object.assign({ codice }, descrivi(codice));
@@ -370,6 +374,7 @@ function nuovaPartita() {
     offerta: null,
     mercato: [],
     scelta: { carta: null },
+    tappa: 'piano',            // bivio: 'premio' (tessera gratis), 'mercato', 'piano'
     piano: null,
     esito: null,
   };
@@ -455,7 +460,6 @@ function compra(k, scelta) {
 }
 
 function entraNelPiano() {
-  S.comp = applicaCarta(S.comp, S.scelta);
   const p = S.offerta.piano;
   const muri = p.boss === 'labirinto' ? mescola([5, 6, 9, 10]).slice(0, 2) : [];
   impostaMuri(muri);
@@ -512,7 +516,7 @@ function chiudiPiano(vinto, causa) {
       S.esito = { titolo, testo: `${CONFIG.piani} piani superati. ` + testo, bottone: 'Nuova partita', azione: 'nuova' };
     } else {
       titolo = P.boss ? 'Boss superato' : 'Piano superato';
-      S.esito = { titolo, testo, bottone: 'Vai al mercato', azione: 'bivio' };
+      S.esito = { titolo, testo, bottone: 'Scegli la tessera gratis', azione: 'bivio' };
     }
   } else {
     titolo = 'Game Over';
@@ -532,6 +536,7 @@ function dopoEsito() {
     S.offerta = generaOfferta(S.indice);
     S.mercato = generaMercato(S.indice);
     S.rinnovo = CONFIG.rinnovo.base;
+    S.tappa = S.offerta.carte.length ? 'premio' : 'piano';
     S.fase = 'bivio';
     S.esito = null;
     S.piano = null;
@@ -613,7 +618,10 @@ function salva() {
 function carica() {
   try {
     const s = JSON.parse(localStorage.getItem(CHIAVE_SALVATAGGIO) || 'null');
-    if (s && s.fase && !(s.fase === 'esito' && s.esito && s.esito.azione === 'nuova')) return s;
+    if (s && s.fase && !(s.fase === 'esito' && s.esito && s.esito.azione === 'nuova')) {
+      if (!s.tappa) s.tappa = s.offerta && s.offerta.carte.length ? 'premio' : 'piano';
+      return s;
+    }
   } catch (e) { /* salvataggio illeggibile */ }
   return null;
 }
@@ -682,68 +690,119 @@ function gettoni(contenitore, compTotale, restanti) {
   }).join('');
 }
 
+// Il bivio fra due piani: tre tappe, ognuna con un compito e un pulsante principale.
+const TAPPE = {
+  premio: { titolo: 'Tessera gratis' },
+  mercato: { titolo: 'Mercato' },
+  piano: { titolo: 'Prossimo piano' },
+};
+
+function vaiAllaTappa(t) {
+  S.tappa = t;
+  salva();
+  disegnaBivio();
+  $('bivio-corpo').scrollTop = 0;
+}
+
+function prendiPremio(salta) {
+  if (!salta && S.scelta.carta) S.comp = applicaCarta(S.comp, S.scelta);
+  S.scelta.carta = null;
+  S.offerta.carte = [];          // la tessera gratis si sceglie una volta sola
+  vaiAllaTappa(S.mercato.length ? 'mercato' : 'piano');
+}
+
 function disegnaBivio() {
-  const i = S.indice, sc = S.scelta, off = S.offerta;
-  $('bivio-titolo').textContent = `Piano ${i + 1} di ${CONFIG.piani}`;
-  $('bivio-risorse').innerHTML = `<span class="ris-moneta">${S.monete}</span><span class="ris-energia">${S.energia}</span>`;
-  const bs = off.piano.boss;
-  $('obiettivo').innerHTML = `<b>${off.piano.quota} punti</b><span>in ${limiteDi()} mosse</span>`
-    + (bs ? `<div class="boss-info"><b>Boss: ${BOSS[bs].nome}</b><span>${BOSS[bs].testo}</span></div>` : '');
-  $('obiettivo').classList.toggle('con-boss', !!bs);
-  const conCarte = off.carte.length > 0;
-  $('h-carte').hidden = !conCarte;
-  $('scelta-carte').innerHTML = off.carte.map(k => {
+  const i = S.indice, t = S.tappa;
+  $('tappa-sopra').textContent = `Piano ${i + 1} di ${CONFIG.piani}`;
+  $('tappa-titolo').textContent = TAPPE[t].titolo;
+  for (const k of Object.keys(TAPPE)) $('tappa-' + k).hidden = k !== t;
+  $('bivio-risorse').hidden = t !== 'mercato';
+  $('bivio-risorse').innerHTML = `<span class="ris-moneta">${S.monete}</span>`;
+  const b1 = $('b-avanti'), b2 = $('b-secondario');
+  b1.disabled = false;
+  if (t === 'premio') disegnaPremio(b1, b2);
+  else if (t === 'mercato') disegnaMercato(b1, b2);
+  else disegnaPiano(b1, b2);
+}
+
+function disegnaPremio(b1, b2) {
+  const sc = S.scelta;
+  $('scelta-carte').innerHTML = S.offerta.carte.map(k => {
     const c = carta(k);
-    return `<button class="opz-carta${sc.carta === k ? ' scelta' : ''}" data-carta="${k}">
-      ${mini(c.codice, ' icona')}<span><b>${c.nome}</b><span>${c.testo}</span></span></button>`;
+    return `<button class="premio${sc.carta === k ? ' scelto' : ''}" data-carta="${k}">
+      ${mini(c.codice, ' grande')}<b>${nomeBreve(c.codice)}</b></button>`;
   }).join('');
+  const det = $('premio-dettaglio');
+  if (sc.carta) {
+    const c = carta(sc.carta);
+    det.innerHTML = `<b>${c.nome}</b><span>${c.testo}</span>`;
+  } else det.innerHTML = '<span>Tocca una tessera per leggerne l\'effetto.</span>';
+  gettoni($('premio-sacchetto'), applicaCarta(S.comp, sc));
+  b2.hidden = false; b2.textContent = 'Salta';
+  b1.disabled = !sc.carta;
+  b1.textContent = sc.carta ? 'Aggiungi la tessera' : 'Scegli una tessera';
+}
 
-  // mercato
-  const conMercato = S.mercato.length > 0;
-  $('h-mercato').hidden = !conMercato;
-  $('mercato').innerHTML = S.mercato.map((o, k) => {
-    let d, icona, sotto;
-    if (o.tipo === 'speciale') {
-      d = SPECIALI[o.chiave];
-      icona = `<span class="mini icona speciale-ico">${costoSpeciale(o.chiave)}</span>`;
-      sotto = `${d.testo} Costa ${costoSpeciale(o.chiave)} di energia.`;
-    } else if (o.tipo === 'amuleto') {
-      d = AMULETI[o.chiave]; icona = iconaAmuleto(o.chiave); sotto = 'Amuleto. ' + d.testo;
-    } else {
-      d = MERCI[o.chiave];
-      icona = d.sigillo ? iconaSigillo(d.sigillo) : '<span class="mini icona nessuna">−</span>';
-      sotto = d.testo;
-    }
-    const motivo = perche_non(o);
-    const povero = !o.comprato && S.monete < prezzoDi(o);
-    return `<button class="opz-merce${o.comprato ? ' comprata' : ''}" data-merce="${k}" ${motivo || povero ? 'aria-disabled="true"' : ''}>
-      ${icona}<span><b>${d.nome}</b><span>${motivo ? motivo : sotto}</span></span>
-      <span class="prezzo${povero ? ' povero' : ''}">${o.comprato ? '' : prezzoDi(o)}</span></button>`;
-  }).join('');
-  const bR = $('b-rinnova'), costoR = scontato(S.rinnovo);
-  bR.hidden = !conMercato;
-  bR.innerHTML = `Rinnova il mercato <span class="prezzo${S.monete < costoR ? ' povero' : ''}">${costoR}</span>`;
+function rigaMerce(o, k) {
+  let d, icona, sotto;
+  if (o.tipo === 'speciale') {
+    d = SPECIALI[o.chiave];
+    icona = `<span class="mini icona speciale-ico">${costoSpeciale(o.chiave)}</span>`;
+    sotto = `${d.testo} Costa ${costoSpeciale(o.chiave)} di energia.`;
+  } else if (o.tipo === 'amuleto') {
+    d = AMULETI[o.chiave]; icona = iconaAmuleto(o.chiave); sotto = d.testo;
+  } else {
+    d = MERCI[o.chiave];
+    icona = d.sigillo ? iconaSigillo(d.sigillo) : '<span class="mini icona nessuna">−</span>';
+    sotto = d.testo;
+  }
+  const motivo = perche_non(o);
+  const povero = !o.comprato && S.monete < prezzoDi(o);
+  const prezzo = o.comprato ? '<span class="prezzo fatto">Comprato</span>'
+    : `<span class="prezzo${povero ? ' povero' : ''}">${prezzoDi(o)}</span>`;
+  return `<button class="merce${o.comprato ? ' comprata' : ''}${motivo || povero ? ' bloccata' : ''}" data-merce="${k}" ${motivo || povero ? 'aria-disabled="true"' : ''}>
+    ${icona}<span class="merce-testo"><b>${d.nome}</b><span>${motivo && !o.comprato ? motivo : sotto}</span></span>${prezzo}</button>`;
+}
 
-  // amuleti posseduti
-  $('h-amuleti').hidden = !S.amuleti.length;
-  $('mie-amuleti').innerHTML = S.amuleti.map((k, j) => {
-    const d = AMULETI[k];
-    return `<div class="mia-speciale"><span><b>${d.nome}</b> <small>${d.testo}</small></span>
-      <button class="scarta" data-scarta-amuleto="${j}">Scarta ${d.nome}</button></div>`;
-  }).join('');
+function disegnaMercato(b1, b2) {
+  const righe = tipo => S.mercato.map((o, k) => [o, k]).filter(([o]) =>
+    tipo === 'merce' ? o.tipo === 'merce' : o.tipo === tipo).map(([o, k]) => rigaMerce(o, k)).join('');
+  for (const [id, tipo] of [['m-speciali', 'speciale'], ['m-amuleti', 'amuleto'], ['m-sacchetto', 'merce']]) {
+    const html = righe(tipo);
+    $(id).innerHTML = html;
+    $(id).hidden = !html;
+    $('h-' + id).hidden = !html;
+  }
+  const costoR = scontato(S.rinnovo);
+  $('b-rinnova').innerHTML = `<span>Rinnova le offerte<small>Il prezzo sale a ogni rinnovo</small></span>
+    <span class="prezzo${S.monete < costoR ? ' povero' : ''}">${costoR}</span>`;
 
-  // mosse speciali possedute
-  $('h-speciali').hidden = !S.speciali.length;
-  $('mie-speciali').innerHTML = S.speciali.map((k, j) => {
-    const d = SPECIALI[k];
-    return `<div class="mia-speciale"><span><b>${d.nome}</b> <small>${costoSpeciale(k)} di energia</small></span>
-      <button class="scarta" data-scarta="${j}">Scarta ${d.nome}</button></div>`;
-  }).join('');
+  // cosa hai: si scarta qui per liberare un posto
+  const sp = S.speciali.map((k, j) => `<div class="mia"><span><b>${SPECIALI[k].nome}</b><small>Mossa speciale, ${costoSpeciale(k)} di energia</small></span>
+      <button class="scarta" data-scarta="${j}" aria-label="Scarta ${SPECIALI[k].nome}">Scarta</button></div>`);
+  const am = S.amuleti.map((k, j) => `<div class="mia"><span><b>${AMULETI[k].nome}</b><small>${AMULETI[k].testo}</small></span>
+      <button class="scarta" data-scarta-amuleto="${j}" aria-label="Scarta ${AMULETI[k].nome}">Scarta</button></div>`);
+  $('h-possedute').hidden = !(sp.length + am.length);
+  $('h-possedute').textContent = `Cosa hai: mosse ${S.speciali.length} di 3, amuleti ${S.amuleti.length} di ${CONFIG.maxAmuleti}`;
+  $('possedute').innerHTML = sp.concat(am).join('');
+  b2.hidden = true;
+  b1.textContent = `Vai al piano ${S.indice + 1}`;
+}
 
-  gettoni($('bivio-sacchetto'), applicaCarta(S.comp, sc));
-  const b = $('b-entra');
-  b.disabled = false;
-  b.textContent = `Entra nel piano ${i + 1}`;
+function disegnaPiano(b1, b2) {
+  const off = S.offerta, bs = off.piano.boss;
+  $('obiettivo').innerHTML = `<span class="ob-etichetta">Obiettivo</span><b>${off.piano.quota}</b><span>punti in ${limiteDi()} mosse</span>`;
+  const bsEl = $('boss-scheda');
+  bsEl.hidden = !bs;
+  if (bs) bsEl.innerHTML = `<span class="ob-etichetta">Boss</span><b>${BOSS[bs].nome}</b><span>${BOSS[bs].testo}</span>`;
+  gettoni($('bivio-sacchetto'), S.comp);
+  const dot = S.speciali.map(k => `<span class="pillola speciale">${SPECIALI[k].nome} <small>${costoSpeciale(k)}</small></span>`)
+    .concat(S.amuleti.map(k => `<span class="pillola">${AMULETI[k].nome}</span>`));
+  $('h-dotazione').hidden = !dot.length;
+  $('dotazione').innerHTML = dot.join('');
+  b2.hidden = !S.mercato.length;
+  b2.textContent = 'Mercato';
+  b1.textContent = `Entra nel piano ${S.indice + 1}`;
 }
 
 // Finestra del mercato: si sceglie la tessera del sacchetto (tre per il sigillo, tutte per il Togli).
@@ -919,11 +978,12 @@ function aggiornaHud() {
   $('amuleti').innerHTML = S.amuleti.map(k => `<span class="pillola">${AMULETI[k].nome}</span>`).join('');
   CASELLE.forEach((c, i) => c.classList.toggle('accesa', !!(P.fulmine && P.fulmine.i === i)));
 
-  // slot delle mosse speciali
+  // slot delle mosse speciali: la fila compare dalla prima mossa comprata
+  $('speciali').hidden = !S.speciali.length;
   let html = '';
   for (let k = 0; k < 3; k++) {
     const chiave = S.speciali[k];
-    if (!chiave) { html += `<div class="slot vuoto" id="slot-${k}">Slot libero</div>`; continue; }
+    if (!chiave) { html += `<div class="slot vuoto" id="slot-${k}" aria-label="Posto libero"></div>`; continue; }
     const d = SPECIALI[chiave], costo = costoSpeciale(chiave);
     const spenta = P.boss === 'silenzio';
     const pronta = !spenta && S.energia >= costo && (chiave !== 'indietro' || P.precedente);
@@ -1061,16 +1121,27 @@ function avvia() {
 
   $('scelta-carte').addEventListener('click', e => {
     const b = e.target.closest('[data-carta]'); if (!b) return;
-    const k = b.dataset.carta;
-    S.scelta.carta = S.scelta.carta === k ? null : k;
+    S.scelta.carta = b.dataset.carta;
     salva(); disegnaBivio();
   });
-  $('b-rinnova').addEventListener('click', rinnova);
-  $('mie-amuleti').addEventListener('click', e => {
-    const b = e.target.closest('[data-scarta-amuleto]'); if (!b) return;
-    S.amuleti.splice(+b.dataset.scartaAmuleto, 1); salva(); disegnaBivio();
+  $('b-avanti').addEventListener('click', () => {
+    if (S.tappa === 'premio') prendiPremio(false);
+    else if (S.tappa === 'mercato') vaiAllaTappa('piano');
+    else entraNelPiano();
   });
-  $('mercato').addEventListener('click', e => {
+  $('b-secondario').addEventListener('click', () => {
+    if (S.tappa === 'premio') prendiPremio(true);
+    else if (S.tappa === 'piano') vaiAllaTappa('mercato');
+  });
+  $('b-rinnova').addEventListener('click', rinnova);
+  $('possedute').addEventListener('click', e => {
+    const a = e.target.closest('[data-scarta-amuleto]'), sp = e.target.closest('[data-scarta]');
+    if (a) S.amuleti.splice(+a.dataset.scartaAmuleto, 1);
+    else if (sp) S.speciali.splice(+sp.dataset.scarta, 1);
+    else return;
+    salva(); disegnaBivio();
+  });
+  $('tappa-mercato').addEventListener('click', e => {
     const b = e.target.closest('[data-merce]'); if (!b) return;
     const o = S.mercato[+b.dataset.merce];
     if (o.comprato || S.monete < prezzoDi(o) || perche_non(o)) { scuoti(b); return; }
@@ -1084,11 +1155,6 @@ function avvia() {
     compra(k, +b.dataset.opz);
   });
   $('sig-annulla').addEventListener('click', chiudiSigillatura);
-  $('mie-speciali').addEventListener('click', e => {
-    const b = e.target.closest('[data-scarta]'); if (!b) return;
-    S.speciali.splice(+b.dataset.scarta, 1); salva(); disegnaBivio();
-  });
-  $('b-entra').addEventListener('click', entraNelPiano);
   $('esito-bottone').addEventListener('click', () => { completaAnimazione(); dopoEsito(); });
   $('speciali').addEventListener('click', e => {
     const b = e.target.closest('[data-slot]'); if (!b) return;

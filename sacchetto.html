@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-store">
 <meta name="theme-color" content="#15171B">
 <title>Sacchetto</title>
-<link rel="stylesheet" href="sacchetto.css?v=8">
+<link rel="stylesheet" href="sacchetto.css?v=9">
 </head>
 <body>
 
@@ -27,25 +27,48 @@
 
 <section id="bivio" class="schermo" hidden>
   <header class="bivio-testa">
-    <h2 id="bivio-titolo">Piano 1 di 8</h2>
-    <div id="bivio-risorse" class="risorse-mini"></div>
+    <div>
+      <div class="tappa-sopra" id="tappa-sopra">Piano 1 di 30</div>
+      <h2 id="tappa-titolo">Prossimo piano</h2>
+    </div>
+    <div id="bivio-risorse" class="risorse-mini" hidden></div>
   </header>
-  <div class="bivio-corpo">
-    <h3>Obiettivo</h3>
-    <div id="obiettivo" class="obiettivo"></div>
-    <h3 id="h-carte">Scegli una carta</h3>
-    <div id="scelta-carte" class="scelta-carte"></div>
-    <h3 id="h-mercato" hidden>Mercato</h3>
-    <div id="mercato" class="scelta-carte"></div>
-    <button id="b-rinnova" class="rinnova" hidden></button>
-    <h3 id="h-amuleti" hidden>I tuoi amuleti</h3>
-    <div id="mie-amuleti" class="mie-speciali"></div>
-    <h3 id="h-speciali" hidden>Le tue mosse speciali</h3>
-    <div id="mie-speciali" class="mie-speciali"></div>
-    <h3>Il tuo sacchetto</h3>
-    <div id="bivio-sacchetto" class="sacchetto-riga"></div>
+  <div class="bivio-corpo" id="bivio-corpo">
+
+    <div id="tappa-premio" class="tappa" hidden>
+      <p class="guida">Scegline una: entra nel sacchetto senza spendere niente.</p>
+      <div id="scelta-carte" class="premi"></div>
+      <div id="premio-dettaglio" class="premio-dettaglio"></div>
+      <h3>Il tuo sacchetto, con la tessera scelta</h3>
+      <div id="premio-sacchetto" class="sacchetto-riga"></div>
+    </div>
+
+    <div id="tappa-mercato" class="tappa" hidden>
+      <h3 id="h-m-speciali">Mosse speciali</h3>
+      <div id="m-speciali" class="negozio"></div>
+      <h3 id="h-m-amuleti">Amuleti</h3>
+      <div id="m-amuleti" class="negozio"></div>
+      <h3 id="h-m-sacchetto">Per il sacchetto</h3>
+      <div id="m-sacchetto" class="negozio"></div>
+      <button id="b-rinnova" class="rinnova"></button>
+      <h3 id="h-possedute" hidden></h3>
+      <div id="possedute" class="possedute"></div>
+    </div>
+
+    <div id="tappa-piano" class="tappa" hidden>
+      <div id="obiettivo" class="obiettivo"></div>
+      <div id="boss-scheda" class="boss-scheda" hidden></div>
+      <h3>Il tuo sacchetto</h3>
+      <div id="bivio-sacchetto" class="sacchetto-riga"></div>
+      <h3 id="h-dotazione" hidden>Mosse speciali e amuleti</h3>
+      <div id="dotazione" class="dotazione"></div>
+    </div>
+
   </div>
-  <button id="b-entra" class="primario">Entra nel piano</button>
+  <footer class="bivio-piede">
+    <button id="b-secondario" class="primario secondario" hidden></button>
+    <button id="b-avanti" class="primario"></button>
+  </footer>
   <div id="sigillatura" class="esito" hidden>
     <div class="esito-scheda">
       <h2 id="sig-titolo"></h2>
@@ -91,6 +114,6 @@
   </div>
 </section>
 
-<script src="sacchetto.js?v=8"></script>
+<script src="sacchetto.js?v=9"></script>
 </body>
 </html>
