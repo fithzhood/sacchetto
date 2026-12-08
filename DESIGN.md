@@ -18,6 +18,8 @@ Deve sentire il sacchetto come una cosa sua: ogni piano lo mette alla prova.
 - Carte gratis (v7): tre carte che **aggiungono una tessera** al sacchetto, pescate con pesi
   (2: 1, 4: 4, 8: 1,5, jolly: 1, pietra: 1,2, tessera già sigillata: 1,5). Il Togli è al mercato.
 - **Pietra** (v3): dopo 8 mosse diventa un 8 e dà 8 punti, 1 moneta, 10 di energia (`CONFIG.pietraPremio`).
+  **v10**: il premio cresce dentro il piano, la n-esima pietra sbloccata dà n volte tanto (8, 16, 24… punti);
+  il conto riparte a ogni piano. Il premio sale dalla casella come numero dorato.
 - **Monete e globi** (v2): ogni tanto compaiono su una casella vuota e restano 3 mosse; si
   prendono solo se una mossa fa **finire** una tessera su quella casella. Le tessere nuove non
   nascono sopra di loro. Le monete pagano il mercato, i globi riempiono l'energia (max 100).
@@ -39,7 +41,12 @@ Deve sentire il sacchetto come una cosa sua: ogni piano lo mette alla prova.
   Fulmine (casella accesa che distrugge alla mossa dopo; poi una mossa di pausa), Carestia (niente
   monete né globi), Labirinto (2 muri al centro), Gelo (ogni 5 mosse una tessera gela 3 mosse),
   Silenzio (niente mosse speciali), Valanga (due tessere a mossa), Specchio (destra/sinistra
-  invertite). Stessa quota dei piani normali: non tarata.
+  invertite). **v10, altri 5 (13 in tutto, così nei 10 boss di una partita nessuno si ripete; estratti a
+  caso fra quelli non visti):** Nebbia (sacchetto nascosto), Ruggine (ogni 10 mosse la tessera più alta
+  si dimezza), Gabbia (due angoli opposti murati), Vortice (ogni 10 mosse la plancia ruota in senso
+  orario, monete comprese), Pedaggio (mossa senza fusioni = −1 moneta). I boss a tempo (Gelo, Ruggine,
+  Vortice) mostrano nella riga in gioco un tondo con le mosse che mancano, rosso acceso all'ultima.
+  Stessa quota dei piani normali: non tarata.
 
 ## Colori (ruoli)
 - Ardesia #15171B — fondo
@@ -96,3 +103,14 @@ Nessuna carta preselezionata; il primo piano offerto non è preselezionato.
 Titolo che insegna l'input ("Scorri sulla plancia"). Tessere che scivolano (110 ms),
 fusione che pulsa, tessera nuova che cresce. Nessun suono (regola della casa: tutto
 spento di serie). `prefers-reduced-motion` toglie le animazioni.
+
+**Icone** (v10): disegnate a tratto in SVG 24×24 (`ICONE` in `sacchetto.js`), una per mossa, amuleto e
+boss. La forma dice la famiglia: amuleti in medaglie tonde viola, mosse speciali in tasti quadrati
+blu-energia, boss in quadrati rossi. Il costo in energia è una pillola azzurra con il fulmine, il prezzo
+in monete una pillola dorata: mai confonderli.
+**Mercato con i posti pieni**: l'effetto resta leggibile, sotto compare in ambra "Hai già 3 …: scartane
+uno in fondo" e il prezzo diventa grigio.
+**Monete sulla plancia**: bordo zigrinato, cerchio inciso, spessore sotto; ogni tanto girano su se stesse
+e un riflesso le attraversa. **Globi**: plasma che vortica dentro, scintille e un arco elettrico che
+gli corrono intorno, alone che pulsa. Intorno a entrambi un anello a spicchi dice quante mosse restano;
+all'ultima mossa lampeggiano. In gioco, toccare un amuleto ne mostra l'effetto per 3 secondi.
