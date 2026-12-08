@@ -21,7 +21,7 @@ Deve sentire il sacchetto come una cosa sua: ogni piano lo mette alla prova.
   **v10**: il premio cresce dentro il piano, la n-esima pietra sbloccata dà n volte tanto (8, 16, 24… punti);
   il conto riparte a ogni piano. Il premio sale dalla casella come numero dorato.
 - **Avvio del piano** (v11): delle due tessere iniziali almeno una non è una pietra, se il sacchetto ne ha.
-  Plancia senza mosse = Game Over subito, anche all'avvio (salvo Martello o Indietro con energia bastante).
+  Plancia senza mosse = Game Over subito, anche all'avvio, anche con Martello o Indietro pronti (v12, scelta di Luca).
 - **Monete e globi** (v2): ogni tanto compaiono su una casella vuota e restano 3 mosse; si
   prendono solo se una mossa fa **finire** una tessera su quella casella. Le tessere nuove non
   nascono sopra di loro. Le monete pagano il mercato, i globi riempiono l'energia (max 100).

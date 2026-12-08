@@ -567,13 +567,7 @@ function controllaFine() {
   if (S.fase !== 'gioco') return;
   if (P.punti >= P.quota) return chiudiPiano(true);
   if (P.mosse >= P.limite) return chiudiPiano(false, 'mosse');
-  if (!puoMuovere(P.celle) && !puoUsareSpeciale()) return chiudiPiano(false, 'bloccata');
-}
-
-// Con la plancia bloccata si perde solo se nessuna mossa speciale puo' sbloccarla.
-function puoUsareSpeciale() {
-  if (S.piano.boss === 'silenzio') return false;
-  return S.speciali.some(k => ['martello', 'indietro'].includes(k) && S.energia >= costoSpeciale(k));
+  if (!puoMuovere(P.celle)) return chiudiPiano(false, 'bloccata');   // sempre, anche con mosse speciali pronte
 }
 
 function chiudiPiano(vinto, causa) {
